@@ -341,3 +341,73 @@ Add this command to the [Getting Started](https://www.airtable.com/developers/ap
 #### Only show the command once
 
 Only show the `npm install` guide once. A flag can be stored in local storage that prevents the UI from showing this command more than once to the same machine.
+
+## Example Chart Block Chart.js is out of date
+
+At thet time of writing, the latest version of Chart.js is [3.5.0](https://www.chartjs.org/docs/latest/). The included PDF assignment links to `/latest` but the [apps-simple-chart repo](https://github.com/Airtable/apps-simple-chart/blob/master/package.json#L12) contains chart.js [2.8.0](https://www.chartjs.org/docs/2.8.0/).
+
+### Finding
+
+The PDF contains code samples and links to Chart.JS that are outdated by a major version. This is confusing as code samples and documentation
+links do not work.
+
+Notice the difference between these two code samples for stacke dbar charts:
+
+2.8.0
+
+```js
+var stackedBar = new Chart(ctx, {
+  type: "bar",
+  data: data,
+  options: {
+    scales: {
+      xAxes: [
+        {
+          stacked: true,
+        },
+      ],
+      yAxes: [
+        {
+          stacked: true,
+        },
+      ],
+    },
+  },
+});
+```
+
+3.5.0
+
+```js
+const config = {
+  type: "bar",
+  data: data,
+  options: {
+    plugins: {
+      title: {
+        display: true,
+        text: "Chart.js Bar Chart - Stacked",
+      },
+    },
+    responsive: true,
+    scales: {
+      x: {
+        stacked: true,
+      },
+      y: {
+        stacked: true,
+      },
+    },
+  },
+};
+```
+
+### Recommendations
+
+#### Note the Chart.JS version in the PDF
+
+Add a note that the Chart.js version (2.8.0) in the PDF and update links.
+
+#### Upgrade Chart.JS in the example repository
+
+The example repository may be updated to reference 3.5.0.

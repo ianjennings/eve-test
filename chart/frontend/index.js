@@ -72,18 +72,19 @@ function SimpleChartApp() {
           <Bar
             data={data}
             options={{
+              type: "bar",
               maintainAspectRatio: false,
               scales: {
-                yAxes: [
+                xAxes: [
                   {
-                    ticks: {
-                      beginAtZero: true,
-                    },
+                    stacked: true,
                   },
                 ],
-                y: {
-                  stacked: true,
-                },
+                yAxes: [
+                  {
+                    stacked: true,
+                  },
+                ],
               },
               legend: {
                 display: false,
