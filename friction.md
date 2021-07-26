@@ -14,7 +14,7 @@ The following findings and recommendations are listed in the order a user would 
 
 ## Terminal `$`
 
-![Screenshot of $ notice in Airtable documentation](http://localhost:8080/images/terminal.png)
+![Screenshot of $ notice in Airtable documentation](images/terminal.png)
 
 https://www.airtable.com/developers/apps/guides/remix-from-github
 
@@ -24,7 +24,7 @@ A note about the documentation using `$` to indicate a CLI command is displayed 
 
 This is a common identifier for terminal commands. We need to indicate that commands are to be run in terminal. However the `$` will not evaluate, so the user can not directly copy and paste the text from the site.
 
-![Screenshot of $ failing to evaluate in CLI](http://localhost:8080/images/terminal-exec.png)
+![Screenshot of $ failing to evaluate in CLI](images/terminal-exec.png)
 
 In addition, this note on `$` in terminal commands is shown too early in the flow. It's shown on the "Getting Started Guide" landing page before any terminal commands appear.
 
@@ -74,7 +74,7 @@ Add a note that a paid account is required to the [getting started guide](https:
 
 ## "Install an App" -> "Add an App"
 
-![Add an App Text](http://localhost:8080/images/installadd.png)
+![Add an App Text](images/installadd.png)
 
 https://www.airtable.com/developers/apps/guides/hello-world-tutorial#create-a-new-app
 
@@ -92,7 +92,8 @@ Change the instructional text to "Add an App".
 
 > Open the Apps dashboard by clicking the “Apps” button at the top-right of the screen. From there, click “Install an app”, and then “Build a custom app.
 
-https://www.airtable.com/developers/apps/guides/hello-world-tutorial#create-a-new-app
+- https://www.airtable.com/developers/apps/guides/hello-world-tutorial#create-a-new-app
+- https://www.airtable.com/developers/apps/guides/to-do-list-tutorial#part-1
 
 ### Finding
 
@@ -241,3 +242,102 @@ npm WARN notsup SKIPPING OPTIONAL DEPENDENCY: Unsupported platform for fsevents@
 + @airtable/blocks-cli@0.0.64
 added 921 packages from 460 contributors in 47.531s
 ```
+
+### Do not overwrite the system clipboard
+
+![Screenshot of automatic clipboard](/images/clipboard.png)
+
+> In the terminal output, you’ll see something like “Your block is running locally at http://localhost:9000”. It will automatically copy the URL to your clipboard.
+
+https://www.airtable.com/developers/apps/guides/hello-world-tutorial#create-a-new-app
+
+#### Finding
+
+The Airtable CLI automatically copies the server url to the system clipboard after `block run` is executed.
+
+The system clipboard should never be overwritten without consent by the user. It is unclear that `block run` will modify the system clipboard.
+
+Imagine that a user has stored a one-time secret key in their clipboard, then it is unknowingly overwritten by the blocks CLI.
+
+#### Recommendation
+
+Remove the function that automatically overwrites the system clipboard.
+
+The server location may be displayed on an individual line in the terminal to make it easier for the developer to copy and paste:
+
+```
+λ block run
+Updating bundle...
+Bundle updated
+
+✅ Your block is running locally at:
+https://localhost:9000
+```
+
+### Create a new page for "Files and Directory Structure" Appendix
+
+The `Files and Directory Structure` appears as an `Appendix` in the `Hello World Tutorial`.
+
+https://www.airtable.com/developers/apps/guides/hello-world-tutorial#appendix-files-and-directory-structure
+
+#### Finding
+
+This information is useful beyond hello world and should appear as it's own page.
+
+In addition, the guiding text that says "Next" appears above the appendex, but more information appears below, creating a fork in the onboarding flow.
+
+Having the "Next" navigation link appear as the last child will make navigation more explicit, as there is only one option.
+
+#### Recommendation
+
+Create a single page that explains the directory structure. Add a new navigation link to the left sidebar. Add a link to this new page within the Hello World tutorial.
+
+## Todo list GIF appears too late
+
+There is an animation that shows the creation and deployment of an app on the [To-do list tutorial page](https://www.airtable.com/developers/apps/guides/to-do-list-tutorial#part-1). This animation shows the CLI commands, which have been run in the previous step.
+
+![](https://static.airtable.com/blocks/images/todo-2-setup-apps-rename.gif)
+
+### Finding
+
+By the time the user views this animation, they have already completed [the Hello World tutorial](https://www.airtable.com/developers/apps/guides/hello-world-tutorial) and are familiar with the flow.
+
+### Recommendation
+
+Move this animation to the [Hello World page](https://www.airtable.com/developers/apps/guides/hello-world-tutorial).
+
+## All code samples should include a "copy to clipboard button"
+
+The code samples should include a "copy to clipboard button"
+
+![](./images/copy.png)
+
+### Finding
+
+It takes ~4 keystrokes to copy and paste the code sample.
+
+### Recommendation
+
+Add a "copy to clipboard" button to reduce the number of keystrokes required to 1.
+
+## "Install the Blocks CLI" appears every time an app is created
+
+![](./images/install.png)
+
+### Finding
+
+This prompt shows every time a custom app is created in a base. However, a user only needs to install the CLI locally once. Additional prompts do not provide value to the user.
+
+In addition, it is difficult to find this command if not creating a new app.
+
+### Recommendations
+
+#### Add `npm install` to the documentation
+
+The `npm install -g @airtable/blocks-cli` command is missing from [the documentation guides](https://www.airtable.com/developers/apps/guides/). This makes it difficult to reference in the future.
+
+Add this command to the [Getting Started](https://www.airtable.com/developers/apps/guides/getting-started) page.
+
+#### Only show the command once
+
+Only show the `npm install` guide once. A flag can be stored in local storage that prevents the UI from showing this command more than once to the same machine.
