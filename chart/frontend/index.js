@@ -23,6 +23,18 @@ const GlobalConfigKeys = {
   GROUP_FILED_ID: "groupFieldId",
 };
 
+const airtableColors = [
+  "#2d7ff9",
+  "#18bfff",
+  "#ff08c2",
+  "#f82b60",
+  "#ff6f2c",
+  "#fcb400",
+  "#20c933",
+  "#8b46ff",
+  "#666666",
+];
+
 function SimpleChartApp() {
   const base = useBase();
   const globalConfig = useGlobalConfig();
@@ -84,50 +96,91 @@ function SimpleChartApp() {
   );
 }
 
-function getChartData({ records, xField, groupField }) {
-  const recordsByXValueString = new Map();
+function getGroupFields(records, groupField) {
+  const groupFields = [];
+
   for (const record of records) {
+    let g = record.getCellValueAsString(groupField);
+
+    if (!groupFields.includes(g)) {
+      groupFields.push(g);
+    }
+  }
+
+  let returns = [];
+  groupFields.forEach((label, i) => {
+    console.log("group label", label);
+
+    returns.push({
+      label,
+      backgroundColor: null,
+      data: [],
+    });
+  });
+
+  return returns;
+}
+
+function getChartData({ records, xField, groupField }) {
+  // map that groups records by x value
+  const recordsByXValueString = new Map();
+
+  for (const record of records) {
+    // get the x value for each record
     const xValue = record.getCellValue(xField);
+
+    // determine the x value string
     const xValueString =
       xValue === null ? null : record.getCellValueAsString(xField);
 
-    console.log(groupField);
-
-    console.log(
-      record.getCellValueAsString(xField),
-      record.getCellValueAsString(groupField)
-    );
-
     if (!recordsByXValueString.has(xValueString)) {
+      // create an array of a single value if the entry does not exist
       recordsByXValueString.set(xValueString, [record]);
     } else {
+      // otherwise append to array
       recordsByXValueString.get(xValueString).push(record);
     }
   }
 
-  console.log(recordsByXValueString);
-
   const labels = [];
-  const points = [];
+
+  // for each record grouped by x value
   for (const [xValueString, records] of recordsByXValueString.entries()) {
+    // get the x value string (if exists)
     const label = xValueString === null ? "Empty" : xValueString;
+
     labels.push(label);
-    points.push(records.length);
   }
 
-  const data = {
+  const groupFields = getGroupFields(records, groupField);
+
+  const dataSet = {
     labels,
-    datasets: [
-      {
-        backgroundColor: "#4380f1",
-        data: points,
-      },
-    ],
+    datasets: [],
   };
 
-  console.log(data);
+  groupFields.forEach((group, i) => {
+    group.backgroundColor = airtableColors[i % airtableColors.length];
 
-  return data;
+    labels.forEach((label, i) => {
+      let records = recordsByXValueString.get(label);
+      records.forEach((record) => {
+        group.data[i] = group.data[i] || 0;
+
+        if (group.label == record.getCellValueAsString(groupField)) {
+          // create an array of a single value if the entry does not exist
+          group.data[i]++;
+        }
+      });
+    });
+  });
+
+  console.log(groupFields);
+  console.log(dataSet);
+
+  dataSet.datasets = groupFields;
+
+  return dataSet;
 }
 
 function Settings({ table }) {
