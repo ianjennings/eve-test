@@ -23,7 +23,7 @@ const GlobalConfigKeys = {
   GROUP_FILED_ID: "groupFieldId",
 };
 
-const airtableColors = [
+const AIRTABLE_COLORS = [
   "#2d7ff9",
   "#18bfff",
   "#ff08c2",
@@ -97,32 +97,33 @@ function SimpleChartApp() {
   );
 }
 
-function getGroupFields(records, groupField) {
+// create a unique array of all possible groups
+function getGroups(records, groupField) {
+  // empty array holds all found values
   const groupFields = [];
 
+  // loop through every record and find the value of the groupField
   for (const record of records) {
-    let g = record.getCellValueAsString(groupField);
+    // get the value as a string
+    let groupString = record.getCellValueAsString(groupField);
 
-    if (!groupFields.includes(g)) {
-      groupFields.push(g);
+    // if the value does not exist in our found values, add it
+    if (!groupFields.includes(groupString)) {
+      groupFields.push(groupString);
     }
   }
 
-  let returns = [];
-  groupFields.forEach((label, i) => {
-    console.log("group label", label);
-
-    returns.push({
-      label,
-      backgroundColor: null,
-      data: [],
-    });
-  });
-
-  return returns;
+  return groupFields;
 }
 
-function getChartData({ records, xField, groupField }) {
+// turns an index into a color.
+function getColorByIndex(index) {
+  // if index is higher than array of colors, start over using modulation
+  return AIRTABLE_COLORS[index % AIRTABLE_COLORS.length];
+}
+
+// create a map of {xvalue => [records, ...]}
+function mapXValues(records, xField) {
   // map that groups records by x value
   const recordsByXValueString = new Map();
 
@@ -143,6 +144,11 @@ function getChartData({ records, xField, groupField }) {
     }
   }
 
+  return recordsByXValueString;
+}
+
+// loop through the keys of the x value map and return them
+function generateLabels(recordsByXValueString) {
   const labels = [];
 
   // for each record grouped by x value
@@ -153,35 +159,68 @@ function getChartData({ records, xField, groupField }) {
     labels.push(label);
   }
 
-  const groupFields = getGroupFields(records, groupField);
+  return labels;
+}
 
-  const dataSet = {
+function calculateChartData(recordsByXValueString, groupField, labels, groups) {
+  // this is a special data structure determined by chart.js
+  // https://www.chartjs.org/docs/2.8.0/charts/bar.html?h=stacked
+  const data = {
     labels,
     datasets: [],
   };
 
-  groupFields.forEach((group, i) => {
-    group.backgroundColor = airtableColors[i % airtableColors.length];
+  groups.forEach((group, i) => {
+    // for every found group, create the chart.js data struture
+    const dataset = {
+      label: group,
+      backgroundColor: getColorByIndex(i),
+      data: [],
+    };
 
+    // for each group, loop through each label to generate stacked data
     labels.forEach((label, i) => {
+      // get the records that match this label
       let records = recordsByXValueString.get(label);
-      records.forEach((record) => {
-        group.data[i] = group.data[i] || 0;
 
-        if (group.label == record.getCellValueAsString(groupField)) {
-          // create an array of a single value if the entry does not exist
-          group.data[i]++;
+      records.forEach((record) => {
+        // init the array for each label value
+        dataset.data[i] = dataset.data[i] || 0;
+
+        // if the record matches the value, increment the dataset
+        if (dataset.label == record.getCellValueAsString(groupField)) {
+          dataset.data[i]++;
         }
       });
     });
+
+    // append the stacked segment to the data structure
+    data.datasets.push(dataset);
   });
 
-  console.log(groupFields);
-  console.log(dataSet);
+  return data;
+}
 
-  dataSet.datasets = groupFields;
+// function that supplies data to chart.js
+function getChartData({ records, xField, groupField }) {
+  // create a map from records into x values
+  const recordsByXValueString = mapXValues(records, xField);
 
-  return dataSet;
+  // determine the labels for the x axis
+  const labels = generateLabels(recordsByXValueString);
+
+  // determine the possible grouped values
+  const groups = getGroups(records, groupField);
+
+  // combine the records, labels, and groups into the chart.js
+  const chartData = calculateChartData(
+    recordsByXValueString,
+    groupField,
+    labels,
+    groups
+  );
+
+  return chartData;
 }
 
 function Settings({ table }) {
