@@ -54,7 +54,9 @@ function SimpleChartApp() {
   const records = useRecords(view);
 
   const data =
-    records && xField ? getChartData({ records, xField, groupField }) : null;
+    records && xField && groupField
+      ? getChartData({ records, xField, groupField })
+      : null;
 
   return (
     <Box
