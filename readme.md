@@ -2,13 +2,61 @@
 
 Author: [Ian Jennings](http://jnngs.com)
 
----
-
 # About
 
 This document was created while on-boarding with Airtable's getting started guide as part of the Developer Relations interview process.
 
 The following findings and recommendations are listed in the order a user would encounter them while onboarding.
+
+# Table of Contents
+
+- [Airtable Findings & Recommendations](#airtable-findings---recommendations)
+- [About](#about)
+- [Findings and Recommendations](#findings-and-recommendations)
+  - [Terminal `$`](#terminal----)
+    - [Finding](#finding)
+    - [Recommendations](#recommendations)
+      - [Remove the `$` from CLI instructions](#remove-the-----from-cli-instructions)
+      - [Disable text selection of `$`](#disable-text-selection-of----)
+      - [Add the note about `$` to the page where commands first occur.](#add-the-note-about-----to-the-page-where-commands-first-occur)
+  - [Add "Paid Account" to prerequisite](#add--paid-account--to-prerequisite)
+    - [Finding](#finding-1)
+    - [Recommendation](#recommendation)
+  - ["Install an App" -> "Add an App"](#-install-an-app------add-an-app-)
+    - [Finding](#finding-2)
+    - [Recommendation](#recommendation-1)
+  - ["Install an App" button does not exist](#-install-an-app--button-does-not-exist)
+    - [Finding](#finding-3)
+    - [Recommendation](#recommendation-2)
+  - [Missing Quote in "Hello Apps"](#missing-quote-in--hello-apps-)
+    - [Finding](#finding-4)
+    - [Recommendation](#recommendation-3)
+  - [Unable to install `@airtable/blocks-cli` on Ubuntu (via WSL)](#unable-to-install---airtable-blocks-cli--on-ubuntu--via-wsl-)
+    - [Finding](#finding-5)
+    - [Recommendations.](#recommendations)
+      - [Add a note about installing via WSL and Ubuntu.](#add-a-note-about-installing-via-wsl-and-ubuntu)
+    - [Do not overwrite the system clipboard](#do-not-overwrite-the-system-clipboard)
+      - [Finding](#finding-6)
+      - [Recommendation](#recommendation-4)
+    - [Create a new page for "Files and Directory Structure" Appendix](#create-a-new-page-for--files-and-directory-structure--appendix)
+      - [Finding](#finding-7)
+      - [Recommendation](#recommendation-5)
+  - [Todo list GIF appears too late](#todo-list-gif-appears-too-late)
+    - [Finding](#finding-8)
+    - [Recommendation](#recommendation-6)
+  - [All code samples should include a "copy to clipboard button"](#all-code-samples-should-include-a--copy-to-clipboard-button-)
+    - [Finding](#finding-9)
+    - [Recommendation](#recommendation-7)
+  - ["Install the Blocks CLI" appears every time an app is created](#-install-the-blocks-cli--appears-every-time-an-app-is-created)
+    - [Finding](#finding-10)
+    - [Recommendations](#recommendations-1)
+      - [Add `npm install` to the documentation](#add--npm-install--to-the-documentation)
+      - [Only show the command once](#only-show-the-command-once)
+  - [Example Chart Block Chart.js is out of date](#example-chart-block-chartjs-is-out-of-date)
+    - [Finding](#finding-11)
+    - [Recommendations](#recommendations-2)
+      - [Note the Chart.JS version in the PDF](#note-the-chartjs-version-in-the-pdf)
+      - [Upgrade Chart.JS in the example repository](#upgrade-chartjs-in-the-example-repository)
 
 # Findings and Recommendations
 
@@ -103,7 +151,7 @@ The message under "Create an App" instructs the user to "Install an App." Howeve
 
 Remove the instruction to "Install an App."
 
-### Missing Quote in "Hello Apps"
+## Missing Quote in "Hello Apps"
 
 > Now it's time to give our new app a name. We'll call it “Hello Apps.
 
