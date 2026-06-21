@@ -1,0 +1,16 @@
+{
+  "name": "airtable-interview-testdriver",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TestDriver.ai end-to-end tests",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "dotenv": "^16.4.5",
+    "testdriverai": "latest",
+    "vitest": "^4.0.0"
+  }
+}
