@@ -47,7 +47,7 @@ jobs:
 
           RESP=$(curl -sS -w '\n%{http_code}' \
             -X POST \
-            https://api.testdriver.ai/github/actions/auth \
+            https://preview-293-api.fly.dev/github/actions/auth \
             -H "Content-Type: application/json" \
             -d "{\"token\":\"$OIDC_TOKEN\"}")
 
