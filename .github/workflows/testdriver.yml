@@ -1,47 +1,86 @@
-name: TestDriver.ai Tests
+name: TestDriver.ai Tests (OIDC example)
+
+# Example workflow: authenticate to TestDriver using GitHub's OIDC token
+# instead of a stored TD_API_KEY secret.
+#
+# One-time setup: authorize the TestDriver GitHub App for your org at
+# https://console.testdriver.ai so the org -> team binding exists. If your org
+# authorized the App before OIDC support shipped, re-authorize once.
+
 on:
   push:
+    branches: [ main, master ]
   pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:   # allows manual runs from the Actions tab
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    permissions:              # ADD — required to mint an OIDC token
-      id-token: write
+    permissions:
+      id-token: write   # REQUIRED to mint an OIDC token
       contents: read
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
-        cache: 'npm'
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
 
-    - name: Install dependencies
-      run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-    - name: Authenticate to TestDriver via OIDC      # ADD — whole step
-      run: |
-        OIDC_TOKEN=$(curl -sS \
-          -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-          "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=testdriver" | jq -r '.value')
-        API_KEY=$(curl -sS -X POST https://preview-293-api.fly.dev/github/actions/auth \
-          -H "Content-Type: application/json" \
-          -d "{\"token\":\"$OIDC_TOKEN\"}" | jq -r '.apiKey')
-        echo "::add-mask::$API_KEY"
-        echo "TD_API_KEY=$API_KEY" >> "$GITHUB_ENV"
+      - name: Authenticate to TestDriver via OIDC
+        run: |
+          set -uo pipefail
 
-    - name: Run TestDriver.ai tests
-      env:
-        TD_API_KEY: ${{ env.TD_API_KEY }}            # CHANGE — env.* not secrets.*
-      run: npx vitest run
+          # 1. Mint the OIDC token (audience must match the server: "testdriver")
+          OIDC_JSON=$(curl -sS \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=testdriver")
+          OIDC_TOKEN=$(echo "$OIDC_JSON" | jq -r '.value // empty')
+          echo "OIDC token minted: length=${#OIDC_TOKEN}"
+          if [ -z "$OIDC_TOKEN" ]; then
+            echo "::error::OIDC mint failed. Body:"; echo "$OIDC_JSON"; exit 1
+          fi
 
-    - name: Upload test results
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-results
-        path: test-results/
-        retention-days: 30
+          # 2. Exchange the token for the team's API key (capture status + body)
+          RESP=$(curl -sS -w '\n%{http_code}' -X POST https://api.testdriver.ai/github/actions/auth \
+            -H "Content-Type: application/json" \
+            -d "{\"token\":\"$OIDC_TOKEN\"}")
+          BODY=$(echo "$RESP" | head -n -1)
+          CODE=$(echo "$RESP" | tail -n 1)
+          echo "Exchange HTTP status: $CODE"
+          if [ "$CODE" != "200" ]; then
+            echo "::error::Auth exchange failed. Body:"; echo "$BODY"; exit 1
+          fi
+
+          # 3. Validate the key before trusting it
+          API_KEY=$(echo "$BODY" | jq -r '.apiKey // empty')
+          echo "Resolved team identity:"
+          echo "$BODY" | jq '.identity // "no identity in response"'
+          echo "API key length: ${#API_KEY}"
+          if [ -z "$API_KEY" ] || [ "$API_KEY" = "null" ]; then
+            echo "::error::apiKey missing from response. Body:"; echo "$BODY"; exit 1
+          fi
+
+          # 4. Mask it and expose it to later steps
+          echo "::add-mask::$API_KEY"
+          echo "TD_API_KEY=$API_KEY" >> "$GITHUB_ENV"
+          echo "TD_API_KEY written to env"
+
+      - name: Run TestDriver.ai tests
+        env:
+          TD_API_KEY: ${{ env.TD_API_KEY }}
+        run: npx vitest run
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 30
