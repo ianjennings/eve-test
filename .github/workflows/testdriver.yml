@@ -1,0 +1,92 @@
+name: TestDriver.ai Tests (OIDC example)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Authenticate to TestDriver via OIDC
+        run: |
+          set -uo pipefail
+
+          OIDC_JSON=$(curl -sS \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=testdriver")
+
+          OIDC_TOKEN=$(echo "$OIDC_JSON" | jq -r '.value // empty')
+
+          echo "OIDC token minted: length=${#OIDC_TOKEN}"
+
+          if [ -z "$OIDC_TOKEN" ]; then
+            echo "::error::OIDC mint failed. Body:"
+            echo "$OIDC_JSON"
+            exit 1
+          fi
+
+          RESP=$(curl -sS -w '\n%{http_code}' \
+            -X POST \
+            https://api.testdriver.ai/github/actions/auth \
+            -H "Content-Type: application/json" \
+            -d "{\"token\":\"$OIDC_TOKEN\"}")
+
+          BODY=$(echo "$RESP" | head -n -1)
+          CODE=$(echo "$RESP" | tail -n 1)
+
+          echo "Exchange HTTP status: $CODE"
+
+          if [ "$CODE" != "200" ]; then
+            echo "::error::Auth exchange failed. Body:"
+            echo "$BODY"
+            exit 1
+          fi
+
+          API_KEY=$(echo "$BODY" | jq -r '.apiKey // empty')
+
+          echo "Resolved team identity:"
+          echo "$BODY" | jq '.identity // "no identity in response"'
+
+          echo "API key length: ${#API_KEY}"
+
+          if [ -z "$API_KEY" ] || [ "$API_KEY" = "null" ]; then
+            echo "::error::apiKey missing from response. Body:"
+            echo "$BODY"
+            exit 1
+          fi
+
+          echo "::add-mask::$API_KEY"
+          echo "TD_API_KEY=$API_KEY" >> "$GITHUB_ENV"
+
+      - name: Run TestDriver.ai tests
+        env:
+          TD_API_KEY: ${{ env.TD_API_KEY }}
+        run: npx vitest run
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 30
