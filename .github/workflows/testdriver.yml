@@ -30,7 +30,7 @@ jobs:
         OIDC_TOKEN=$(curl -sS \
           -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
           "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=testdriver" | jq -r '.value')
-        API_KEY=$(curl -sS -X POST https://api.testdriver.ai/github/actions/auth \
+        API_KEY=$(curl -sS -X POST https://preview-293-api.fly.dev/github/actions/auth \
           -H "Content-Type: application/json" \
           -d "{\"token\":\"$OIDC_TOKEN\"}" | jq -r '.apiKey')
         echo "::add-mask::$API_KEY"
