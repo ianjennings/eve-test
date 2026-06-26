@@ -26,9 +26,6 @@ jobs:
     - name: Install dependencies
       run: npm ci
 
-    # Authenticate to TestDriver via GitHub OIDC (no stored secret needed once the
-    # TestDriver GitHub App is authorized for your org). Falls back to a TD_API_KEY
-    # secret if you set one. Exports TD_API_KEY for the test step below.
     - name: Authenticate to TestDriver
       uses: testdriverai/action@test
       with:
