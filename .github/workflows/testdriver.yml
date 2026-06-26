@@ -48,7 +48,9 @@ jobs:
           fi
 
           # 2. Exchange the token for the team's API key (capture status + body)
-          RESP=$(curl -sS -w '\n%{http_code}' -X POST If you're testing against the preview deploy, swap the exchange URL to https://preview-293-api.fly.dev/github/actions/auth \
+          #    To test against a preview deploy, swap the URL below for e.g.
+          #    https://preview-293-api.fly.dev/github/actions/auth
+          RESP=$(curl -sS -w '\n%{http_code}' -X POST "https://api.testdriver.ai/github/actions/auth" \
             -H "Content-Type: application/json" \
             -d "{\"token\":\"$OIDC_TOKEN\"}")
           BODY=$(echo "$RESP" | head -n -1)
