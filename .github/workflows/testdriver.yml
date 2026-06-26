@@ -50,7 +50,7 @@ jobs:
           # 2. Exchange the token for the team's API key (capture status + body)
           #    Pointed at canary while OIDC support rolls out to production;
           #    switch to https://api.testdriver.ai once #293 ships to stable.
-          RESP=$(curl -sS -w '\n%{http_code}' -X POST "https://api-canary.testdriver.ai/github/actions/auth" \
+          RESP=$(curl -sS -w '\n%{http_code}' -X POST "https://api-test.testdriver.ai/github/actions/auth" \
             -H "Content-Type: application/json" \
             -d "{\"token\":\"$OIDC_TOKEN\"}")
           BODY=$(echo "$RESP" | head -n -1)
