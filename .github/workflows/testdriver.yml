@@ -1,0 +1,40 @@
+name: TestDriver Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # required to mint an OIDC token for TestDriver auth
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Authenticate to TestDriver via OIDC
+        run: |
+          OIDC_TOKEN=$(curl -sS \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=testdriver" | jq -r '.value')
+          API_KEY=$(curl -sS -X POST https://api.testdriver.ai/github/actions/auth \
+            -H "Content-Type: application/json" \
+            -d "{\"token\":\"$OIDC_TOKEN\"}" | jq -r '.apiKey')
+          echo "::add-mask::$API_KEY"
+          echo "TD_API_KEY=$API_KEY" >> "$GITHUB_ENV"
+
+      - name: Run TestDriver tests
+        env:
+          TD_API_KEY: ${{ env.TD_API_KEY }}
+        run: npx vitest run
